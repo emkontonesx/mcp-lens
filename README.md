@@ -4,6 +4,7 @@
 
 **See the hidden context token tax, tool-poisoning risks, leaked secrets, and live health of every MCP server on your machine — in one command.**
 
+[![CI](https://github.com/emkontonesx/mcp-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/emkontonesx/mcp-lens/actions/workflows/ci.yml)
 [![Zero Runtime Dependencies](https://img.shields.io/badge/runtime%20deps-0-22c55e?style=flat-square)](package.json)
 [![Node.js >= 18](https://img.shields.io/badge/node-%3E%3D18.18-38bdf8?style=flat-square)](package.json)
 [![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-a855f7?style=flat-square)](#github-actions--ci-integration)

@@ -15,12 +15,23 @@ interface JsonRpcResponse {
   error?: { code?: number; message?: string };
 }
 
-function shouldUseShellOnWindows(command: string): boolean {
-  if (process.platform !== 'win32') return false;
+const WINDOWS_CMD_SHIMS = new Set(['npx', 'npm', 'pnpm', 'pnpx', 'yarn', 'bunx', 'dlx']);
+
+function resolveSpawnInvocation(command: string, args: string[]): { cmd: string; args: string[] } {
+  if (process.platform !== 'win32') {
+    return { cmd: command, args };
+  }
   const lower = command.toLowerCase();
-  if (lower.endsWith('.exe')) return false;
-  // Commands like npx, npm, uvx, pnpm, yarn are typically .cmd shims on Windows
-  return !lower.includes('\\') && !lower.includes('/');
+  const base = lower.replace(/^.*[\\/]/, '');
+  const isCmdFile = lower.endsWith('.cmd') || lower.endsWith('.bat');
+  const isKnownShim = !lower.includes('\\') && !lower.includes('/') && WINDOWS_CMD_SHIMS.has(base);
+
+  if (isCmdFile || isKnownShim) {
+    // Invoke cmd.exe directly with shell: false to avoid Node DEP0190 warnings on Windows
+    const comspec = process.env['ComSpec'] || 'cmd.exe';
+    return { cmd: comspec, args: ['/d', '/s', '/c', command, ...args] };
+  }
+  return { cmd: command, args };
 }
 
 function killChildSafely(child: ChildProcessWithoutNullStreams): void {
@@ -77,10 +88,11 @@ export async function probeStdioServer(
 
     let child: ChildProcessWithoutNullStreams;
     try {
-      child = spawn(config.command!, config.args, {
+      const invocation = resolveSpawnInvocation(config.command!, config.args);
+      child = spawn(invocation.cmd, invocation.args, {
         env: { ...process.env, ...config.env },
         stdio: ['pipe', 'pipe', 'pipe'],
-        shell: shouldUseShellOnWindows(config.command!),
+        shell: false,
         windowsHide: true,
       });
     } catch (err) {

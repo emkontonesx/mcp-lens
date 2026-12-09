@@ -136,7 +136,16 @@ export function formatTerminalReport(
   if (report.servers.length === 0) {
     lines.push('');
     lines.push(`  ${st.yellow('No MCP server configurations were found on this machine or workspace.')}`);
-    lines.push('');
+    if (report.findings.length > 0) {
+      lines.push('');
+      lines.push(`  ${st.bold(`Config & Parse Errors (${report.findings.length})`)}`);
+      lines.push('');
+      for (const f of report.findings) {
+        renderFinding(f, st, lines);
+      }
+    } else {
+      lines.push('');
+    }
     lines.push(`  ${st.dim('Tips:')}`);
     lines.push(`    • Try ${st.cyan('mcp-lens demo')} to preview a full interactive audit report.`);
     lines.push(`    • Pass a custom file with ${st.cyan('mcp-lens --config ./mcp.json')}.`);

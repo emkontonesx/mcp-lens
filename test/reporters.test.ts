@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { buildAuditReportFromData } from '../src/analyzer/index.js';
 import { parseCliArgs } from '../src/cli.js';
 import { buildDemoReport } from '../src/demo/fixture.js';
 import { formatHtmlReport } from '../src/reporters/html.js';
@@ -77,5 +78,26 @@ describe('Demo Report, Reporters & CLI Args', () => {
     assert.equal(parsed.failOn, 'high');
     assert.equal(parsed.maxTokens, 15000);
     assert.equal(parsed.timeoutMs, 4000);
+  });
+
+  it('displays config parse error findings in terminal output even when zero servers are parsed', () => {
+    const report = buildAuditReportFromData({
+      mode: 'static',
+      cwd: '/tmp',
+      configs: [
+        {
+          clientId: 'custom',
+          clientName: 'Custom (bad.json)',
+          filePath: '/tmp/bad.json',
+          scope: 'custom',
+          servers: [],
+          parseError: 'Unexpected end of JSON input',
+        },
+      ],
+      probeMap: new Map(),
+    });
+    const out = formatTerminalReport(report, { color: false });
+    assert.ok(out.includes('Config & Parse Errors (1)'));
+    assert.ok(out.includes('Unexpected end of JSON input'));
   });
 });
