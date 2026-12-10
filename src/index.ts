@@ -1,5 +1,5 @@
 export { diffAuditReports, type AuditDiffResult } from './analyzer/diff.js';
-export { APP_VERSION, buildAuditReportFromData, runAudit } from './analyzer/index.js';
+export { APP_VERSION, buildAuditReportFromData, loadRcConfig, runAudit, type RcConfig } from './analyzer/index.js';
 export { calculateOverallScore, calculateServerRiskScore, severityRank, sortFindings } from './analyzer/scoring.js';
 export {
   SECURITY_RULES,

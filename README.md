@@ -183,8 +183,19 @@ mcp-lens [scan | probe | demo | rules] [options]
 | `--markdown`, `--md` | Emit GitHub-flavored Markdown report |
 | `--json` | Emit sanitized JSON report |
 | `--fail-on <severity>` | Exit with code `1` if any finding is `>= severity` (`critical\|high\|medium\|low\|info`) |
+| `--ignore <rules>` | Comma-separated rule IDs to suppress (e.g., `--ignore ML002,ML008`) |
 | `--max-tokens <n>` | Exit with code `1` if total MCP context token tax exceeds `<n>` |
 | `--no-color` | Disable ANSI colors |
+
+You can also commit a `.mcplensrc.json` in your repository root for shared team defaults:
+
+```json
+{
+  "ignoreRules": ["ML008"],
+  "maxTokens": 15000,
+  "contextWindow": 200000
+}
+```
 
 ---
 

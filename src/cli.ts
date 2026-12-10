@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { diffAuditReports } from './analyzer/diff.js';
-import { APP_VERSION, runAudit } from './analyzer/index.js';
+import { APP_VERSION, loadRcConfig, runAudit } from './analyzer/index.js';
 import { severityRank } from './analyzer/scoring.js';
 import { SECURITY_RULES } from './analyzer/security.js';
 import { buildDemoReport } from './demo/fixture.js';
@@ -32,6 +32,7 @@ interface ParsedCliArgs {
   htmlPath?: string;
   failOn?: Severity;
   failOnRegression: boolean;
+  ignoreRules: string[];
   maxTokens?: number;
   noColor: boolean;
 }
@@ -53,6 +54,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     markdown: false,
     sarifStdout: false,
     failOnRegression: false,
+    ignoreRules: [],
     noColor: false,
   };
 
@@ -165,6 +167,13 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       args.failOn = next;
     } else if (token === '--fail-on-regression') {
       args.failOnRegression = true;
+    } else if (token === '--ignore' || token === '--ignore-rule') {
+      const next = argv[++i];
+      if (!next) throw new Error('Missing value for --ignore (e.g. --ignore ML002,ML008)');
+      for (const r of next.split(',')) {
+        const cleaned = r.trim().toUpperCase();
+        if (cleaned) args.ignoreRules.push(cleaned);
+      }
     } else if (token === '--max-tokens') {
       const next = Number(argv[++i]);
       if (!Number.isFinite(next) || next < 0) {
@@ -211,6 +220,7 @@ OUTPUT & CI GATES
   --json                Output sanitized JSON report (secrets automatically redacted)
   --fail-on <severity>  Exit code 1 if any finding >= severity (critical|high|medium|low|info)
   --fail-on-regression  Exit code 1 in diff mode if new findings appear or score drops
+  --ignore <rules>      Comma-separated rule IDs to suppress (e.g., ML002,ML008)
   --max-tokens <n>      Exit code 1 if total MCP context token tax exceeds <n>
   --no-color            Disable ANSI terminal colors
   -v, --version         Show version number
@@ -340,9 +350,14 @@ export async function runCli(argv: string[]): Promise<number> {
     return 0;
   }
 
+  const rc = loadRcConfig(path.resolve(args.cwd ?? process.cwd()));
+  if (args.maxTokens === undefined && rc.maxTokens !== undefined) {
+    args.maxTokens = rc.maxTokens;
+  }
+
   const report =
     args.command === 'demo'
-      ? buildDemoReport(args.contextWindow)
+      ? buildDemoReport(args.contextWindow, args.ignoreRules)
       : await runAudit({
           cwd: args.cwd,
           configPaths: args.configPaths.length > 0 ? args.configPaths : undefined,
@@ -352,6 +367,7 @@ export async function runCli(argv: string[]): Promise<number> {
           includeGlobal: args.includeGlobal,
           includeWorkspace: args.includeWorkspace,
           contextWindow: args.contextWindow,
+          ignoreRules: args.ignoreRules,
         });
 
   if (args.htmlPath) {

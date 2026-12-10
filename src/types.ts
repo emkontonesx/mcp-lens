@@ -151,5 +151,6 @@ export interface AuditOptions {
   includeGlobal?: boolean;
   includeWorkspace?: boolean;
   contextWindow?: number;
+  ignoreRules?: string[];
   demo?: boolean;
 }

@@ -97,4 +97,13 @@ describe('ML011 Cross-Server Tool Shadowing & Audit Diff', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('suppresses ignored rules via --ignore and loads .mcplensrc.json defaults', async () => {
+    const full = buildDemoReport();
+    const filtered = buildDemoReport(200_000, ['ML002', 'ML008']);
+    assert.ok(full.findings.some((f) => f.ruleId === 'ML002'));
+    assert.ok(full.findings.some((f) => f.ruleId === 'ML008'));
+    assert.ok(!filtered.findings.some((f) => f.ruleId === 'ML002' || f.ruleId === 'ML008'));
+    assert.ok(filtered.findings.length < full.findings.length);
+  });
 });

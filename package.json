@@ -1,6 +1,6 @@
 {
   "name": "@emkontones/mcp-lens",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Audit your MCP servers for context token tax, tool poisoning, leaked secrets, and live server health — zero runtime dependencies.",
   "keywords": [
     "mcp",

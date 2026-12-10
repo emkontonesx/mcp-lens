@@ -21,7 +21,7 @@ function makeTool(
  * Generates a realistic multi-client demo AuditReport showcasing token bloat,
  * leaked credentials, tool poisoning, unpinned packages, insecure HTTP, and healthy servers.
  */
-export function buildDemoReport(contextWindow = 200_000): AuditReport {
+export function buildDemoReport(contextWindow = 200_000, ignoreRules?: string[]): AuditReport {
   const configs: DiscoveredConfig[] = [
     {
       clientId: 'claude-desktop',
@@ -425,6 +425,7 @@ export function buildDemoReport(contextWindow = 200_000): AuditReport {
     configs,
     probeMap,
     contextWindow,
+    ignoreRules,
     skipFsChecks: true,
   });
 }
