@@ -1,5 +1,5 @@
 {
-  "name": "mcp-lens",
+  "name": "@emkontones/mcp-lens",
   "version": "1.1.0",
   "description": "Audit your MCP servers for context token tax, tool poisoning, leaked secrets, and live server health — zero runtime dependencies.",
   "keywords": [
@@ -30,7 +30,8 @@
   },
   "type": "module",
   "bin": {
-    "mcp-lens": "./dist/cli.js"
+    "mcplens": "dist/cli.js",
+    "mcp-lens": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

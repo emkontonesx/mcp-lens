@@ -4,6 +4,7 @@
 
 **See the hidden context token tax, tool-poisoning risks, leaked secrets, and live health of every MCP server on your machine — in one command.**
 
+[![npm version](https://img.shields.io/npm/v/@emkontones/mcp-lens?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@emkontones/mcp-lens)
 [![CI](https://github.com/emkontonesx/mcp-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/emkontonesx/mcp-lens/actions/workflows/ci.yml)
 [![Zero Runtime Dependencies](https://img.shields.io/badge/runtime%20deps-0-22c55e?style=flat-square)](package.json)
 [![Node.js >= 18](https://img.shields.io/badge/node-%3E%3D18.18-38bdf8?style=flat-square)](package.json)
@@ -34,16 +35,16 @@ Adding 6–12 MCP servers to Claude Desktop, Cursor, Claude Code, Windsurf, or V
 
 ```bash
 # 1. Instant preview with realistic demo data (touches nothing on disk)
-npx mcp-lens demo
+npx @emkontones/mcp-lens demo
 
 # 2. Scan all MCP client configs on your machine (safe static mode)
-npx mcp-lens
+npx @emkontones/mcp-lens
 
 # 3. Live-probe servers via MCP JSON-RPC 2.0 (exact per-tool tokens + tool poisoning scan + latency)
-npx mcp-lens --probe
+npx @emkontones/mcp-lens --probe
 
 # 4. Generate a self-contained interactive dark-mode HTML dashboard
-npx mcp-lens --probe --html report.html
+npx @emkontones/mcp-lens --probe --html report.html
 ```
 
 ---
@@ -144,7 +145,7 @@ Generate a zero-dependency, single-file dark-mode dashboard with an interactive 
 | `ML010` | Medium | Security | Privileged or destructive tools (`run_command`, `execute_sql`, `delete_repo`, etc.) without `readOnlyHint` |
 | `ML011` | High | Security | Cross-server tool name shadowing (multiple distinct MCP servers exposing the same tool name) |
 
-Run `npx mcp-lens rules` anytime to list all 11 rules from the CLI.
+Run `npx @emkontones/mcp-lens rules` anytime to list all 11 rules from the CLI.
 
 ---
 
@@ -154,11 +155,11 @@ Track context token creep and catch newly introduced security risks across pull 
 
 ```bash
 # Save a baseline snapshot
-npx mcp-lens --probe --json > baseline.json
+npx @emkontones/mcp-lens --probe --json > baseline.json
 
 # Compare current state (or a second snapshot) against baseline
-npx mcp-lens diff baseline.json --probe --fail-on-regression
-npx mcp-lens diff baseline.json current.json
+npx @emkontones/mcp-lens diff baseline.json --probe --fail-on-regression
+npx @emkontones/mcp-lens diff baseline.json current.json
 ```
 
 ---
@@ -209,7 +210,7 @@ jobs:
 
       - name: Audit repository MCP config
         run: |
-          npx mcp-lens \
+          npx @emkontones/mcp-lens \
             --config .mcp.json \
             --sarif mcp-lens.sarif \
             --fail-on high \
@@ -227,7 +228,7 @@ jobs:
 ## Programmatic API
 
 ```ts
-import { runAudit, formatMarkdownReport } from 'mcp-lens';
+import { runAudit, formatMarkdownReport } from '@emkontones/mcp-lens';
 
 const report = await runAudit({
   cwd: process.cwd(),
