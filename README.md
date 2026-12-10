@@ -10,6 +10,10 @@
 [![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-a855f7?style=flat-square)](#github-actions--ci-integration)
 [![License: MIT](https://img.shields.io/badge/license-MIT-eab308?style=flat-square)](LICENSE)
 
+<br />
+
+![mcp-lens terminal audit preview](assets/terminal-preview.png)
+
 </div>
 
 ---
@@ -41,6 +45,14 @@ npx mcp-lens --probe
 # 4. Generate a self-contained interactive dark-mode HTML dashboard
 npx mcp-lens --probe --html report.html
 ```
+
+---
+
+## Interactive HTML Dashboard (`--html report.html`)
+
+Generate a zero-dependency, single-file dark-mode dashboard with an interactive health gauge, expandable server tool inspector, and live severity search/filtering:
+
+![mcp-lens interactive HTML dashboard](assets/dashboard-preview.png)
 
 ---
 
