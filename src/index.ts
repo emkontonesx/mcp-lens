@@ -1,9 +1,11 @@
+export { diffAuditReports, type AuditDiffResult } from './analyzer/diff.js';
 export { APP_VERSION, buildAuditReportFromData, runAudit } from './analyzer/index.js';
 export { calculateOverallScore, calculateServerRiskScore, severityRank, sortFindings } from './analyzer/scoring.js';
 export {
   SECURITY_RULES,
   auditCrossServerHygiene,
   auditServerSecurity,
+  auditToolShadowing,
   redactSecret,
   type SecurityRuleMeta,
 } from './analyzer/security.js';
@@ -25,6 +27,7 @@ export {
 export { probeHttpServer } from './probe/http.js';
 export { probeServer, probeServersConcurrently } from './probe/index.js';
 export { probeStdioServer } from './probe/stdio.js';
+export { formatDiffReport } from './reporters/diff.js';
 export { formatHtmlReport } from './reporters/html.js';
 export { formatJsonReport, sanitizeReportForExport } from './reporters/json.js';
 export { formatMarkdownReport } from './reporters/markdown.js';

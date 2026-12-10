@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { diffAuditReports } from './analyzer/diff.js';
 import { APP_VERSION, runAudit } from './analyzer/index.js';
 import { severityRank } from './analyzer/scoring.js';
 import { SECURITY_RULES } from './analyzer/security.js';
 import { buildDemoReport } from './demo/fixture.js';
+import { formatDiffReport } from './reporters/diff.js';
 import { formatHtmlReport } from './reporters/html.js';
 import { formatJsonReport } from './reporters/json.js';
 import { formatMarkdownReport } from './reporters/markdown.js';
@@ -13,8 +15,9 @@ import { formatTerminalReport } from './reporters/terminal.js';
 import type { AuditReport, Severity } from './types.js';
 
 interface ParsedCliArgs {
-  command: 'scan' | 'probe' | 'demo' | 'rules' | 'help' | 'version';
+  command: 'scan' | 'probe' | 'demo' | 'rules' | 'diff' | 'help' | 'version';
   configPaths: string[];
+  diffFiles: string[];
   cwd?: string;
   probe: boolean;
   timeoutMs: number;
@@ -28,6 +31,7 @@ interface ParsedCliArgs {
   sarifStdout: boolean;
   htmlPath?: string;
   failOn?: Severity;
+  failOnRegression: boolean;
   maxTokens?: number;
   noColor: boolean;
 }
@@ -38,6 +42,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
   const args: ParsedCliArgs = {
     command: 'scan',
     configPaths: [],
+    diffFiles: [],
     probe: false,
     timeoutMs: 6000,
     concurrency: 4,
@@ -47,6 +52,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     json: false,
     markdown: false,
     sarifStdout: false,
+    failOnRegression: false,
     noColor: false,
   };
 
@@ -83,8 +89,17 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
         args.command = 'rules';
         continue;
       }
+      if (token === 'diff') {
+        args.command = 'diff';
+        continue;
+      }
       // Treat an unrecognized positional path that looks like a file as --config
       args.configPaths.push(token);
+      continue;
+    }
+
+    if (!token.startsWith('-') && args.command === 'diff') {
+      args.diffFiles.push(token);
       continue;
     }
 
@@ -148,6 +163,8 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
         throw new Error(`Invalid --fail-on value "${next}". Expected: critical, high, medium, low, info`);
       }
       args.failOn = next;
+    } else if (token === '--fail-on-regression') {
+      args.failOnRegression = true;
     } else if (token === '--max-tokens') {
       const next = Number(argv[++i]);
       if (!Number.isFinite(next) || next < 0) {
@@ -174,6 +191,7 @@ USAGE
 COMMANDS
   scan                  Discover and statically audit all MCP configs (default)
   probe                 Discover configs and run live MCP JSON-RPC tool/health probes
+  diff <base> [curr]    Compare a baseline JSON report against another JSON file or live scan
   demo                  Run a realistic showcase audit (no local MCP configs required)
   rules                 List all built-in security, token, and hygiene audit rules
 
@@ -192,6 +210,7 @@ OUTPUT & CI GATES
   --markdown, --md      Output GitHub-flavored Markdown summary
   --json                Output sanitized JSON report (secrets automatically redacted)
   --fail-on <severity>  Exit code 1 if any finding >= severity (critical|high|medium|low|info)
+  --fail-on-regression  Exit code 1 in diff mode if new findings appear or score drops
   --max-tokens <n>      Exit code 1 if total MCP context token tax exceeds <n>
   --no-color            Disable ANSI terminal colors
   -v, --version         Show version number
@@ -268,6 +287,56 @@ export async function runCli(argv: string[]): Promise<number> {
 
   if (args.command === 'rules') {
     printRules();
+    return 0;
+  }
+
+  if (args.command === 'diff') {
+    if (args.diffFiles.length === 0) {
+      process.stderr.write('Error: diff requires a baseline JSON file path (e.g., "mcp-lens diff baseline.json [current.json]").\n');
+      return 2;
+    }
+    const baselinePath = path.resolve(args.diffFiles[0]!);
+    if (!fs.existsSync(baselinePath)) {
+      process.stderr.write(`Error: Baseline file not found: ${baselinePath}\n`);
+      return 2;
+    }
+    const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8')) as AuditReport;
+    let current: AuditReport;
+    if (args.diffFiles[1]) {
+      const currentPath = path.resolve(args.diffFiles[1]);
+      if (!fs.existsSync(currentPath)) {
+        process.stderr.write(`Error: Comparison file not found: ${currentPath}\n`);
+        return 2;
+      }
+      current = JSON.parse(fs.readFileSync(currentPath, 'utf8')) as AuditReport;
+    } else {
+      current = await runAudit({
+        cwd: args.cwd,
+        configPaths: args.configPaths.length > 0 ? args.configPaths : undefined,
+        probe: args.probe,
+        probeTimeoutMs: args.timeoutMs,
+        probeConcurrency: args.concurrency,
+        includeGlobal: args.includeGlobal,
+        includeWorkspace: args.includeWorkspace,
+        contextWindow: args.contextWindow,
+      });
+    }
+
+    const diff = diffAuditReports(baseline, current);
+    if (args.json) {
+      process.stdout.write(JSON.stringify(diff, null, 2) + '\n');
+    } else {
+      process.stdout.write(
+        formatDiffReport(diff, APP_VERSION, { color: args.noColor ? false : undefined })
+      );
+    }
+
+    if (args.failOnRegression && diff.hasRegression) {
+      process.stderr.write(
+        `CI regression gate failed: +${diff.newFindings.length} new finding(s), score delta ${diff.scoreDelta}.\n`
+      );
+      return 1;
+    }
     return 0;
   }
 

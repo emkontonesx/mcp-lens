@@ -12,10 +12,10 @@ import type {
   Severity,
 } from '../types.js';
 import { calculateOverallScore, calculateServerRiskScore, sortFindings } from './scoring.js';
-import { auditCrossServerHygiene, auditServerSecurity } from './security.js';
+import { auditCrossServerHygiene, auditServerSecurity, auditToolShadowing } from './security.js';
 import { calculateCostEstimate, estimateStaticServerFootprint, sumLiveToolTokens } from './tokens.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 
 export function buildAuditReportFromData(params: {
   mode: 'static' | 'probe' | 'demo';
@@ -103,9 +103,10 @@ export function buildAuditReportFromData(params: {
     });
   }
 
-  // Cross-server duplicate/drift detection
+  // Cross-server duplicate/drift detection & tool shadowing detection (ML008, ML011)
   const crossFindings = auditCrossServerHygiene(allConfigs);
-  allFindings.push(...crossFindings);
+  const shadowingFindings = auditToolShadowing(serverAudits);
+  allFindings.push(...crossFindings, ...shadowingFindings);
 
   const sortedFindings = sortFindings(allFindings);
 

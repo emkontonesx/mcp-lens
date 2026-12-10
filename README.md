@@ -130,8 +130,24 @@ npx mcp-lens --probe --html report.html
 | `ML008` | Medium / Low | Hygiene | Duplicate or drifting server definitions across multiple AI clients |
 | `ML009` | Medium | Health | Missing local binaries/scripts, malformed config files, or failed/timed-out live probes |
 | `ML010` | Medium | Security | Privileged or destructive tools (`run_command`, `execute_sql`, `delete_repo`, etc.) without `readOnlyHint` |
+| `ML011` | High | Security | Cross-server tool name shadowing (multiple distinct MCP servers exposing the same tool name) |
 
-Run `npx mcp-lens rules` anytime to list all rules from the CLI.
+Run `npx mcp-lens rules` anytime to list all 11 rules from the CLI.
+
+---
+
+## Snapshot Diff & Regression Detection (`mcp-lens diff`)
+
+Track context token creep and catch newly introduced security risks across pull requests:
+
+```bash
+# Save a baseline snapshot
+npx mcp-lens --probe --json > baseline.json
+
+# Compare current state (or a second snapshot) against baseline
+npx mcp-lens diff baseline.json --probe --fail-on-regression
+npx mcp-lens diff baseline.json current.json
+```
 
 ---
 

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Finding, McpServerConfig, McpToolSchema, ProbeResult, Severity } from '../types.js';
+import type { Finding, McpServerConfig, McpToolSchema, ProbeResult, ServerAudit, Severity } from '../types.js';
 
 export interface SecurityRuleMeta {
   id: string;
@@ -80,6 +80,13 @@ export const SECURITY_RULES: Record<string, SecurityRuleMeta> = {
     defaultSeverity: 'medium',
     category: 'security',
     shortDescription: 'Server exposes shell execution, arbitrary code eval, or destructive mutation tools.',
+  },
+  ML011: {
+    id: 'ML011',
+    name: 'Cross-Server Tool Name Shadowing',
+    defaultSeverity: 'high',
+    category: 'security',
+    shortDescription: 'Multiple distinct MCP servers register the exact same tool name, creating a tool-hijacking risk.',
   },
 };
 
@@ -623,6 +630,56 @@ export function auditCrossServerHygiene(configs: McpServerConfig[]): Finding[] {
           : `Server "${first.name}" is duplicated across ${list.length} configs (${clients}).`,
       evidence: `${list.length} definitions across: ${clients}`,
       remediation: 'Keep MCP server versions and arguments synchronized across clients to avoid drift and stale credentials.',
+    });
+  }
+
+  return findings;
+}
+
+/**
+ * ML011: Detects when two or more distinct MCP servers expose a tool with the exact same name
+ * (cross-server tool shadowing / hijacking surface).
+ */
+export function auditToolShadowing(servers: ServerAudit[]): Finding[] {
+  const byToolName = new Map<string, { displayName: string; servers: Map<string, ServerAudit> }>();
+
+  for (const sa of servers) {
+    if (sa.probe.tools.length === 0) continue;
+    for (const tool of sa.probe.tools) {
+      const toolKey = tool.name.toLowerCase();
+      let bucket = byToolName.get(toolKey);
+      if (!bucket) {
+        bucket = { displayName: tool.name, servers: new Map<string, ServerAudit>() };
+        byToolName.set(toolKey, bucket);
+      }
+      // Deduplicate same server name configured in multiple clients (covered by ML008)
+      const serverKey = sa.config.name.toLowerCase();
+      if (!bucket.servers.has(serverKey)) {
+        bucket.servers.set(serverKey, sa);
+      }
+    }
+  }
+
+  const findings: Finding[] = [];
+  for (const [, bucket] of byToolName.entries()) {
+    if (bucket.servers.size < 2) continue;
+    const entries = Array.from(bucket.servers.values());
+    const serverNames = entries.map((e) => e.config.name);
+    const clients = Array.from(new Set(entries.map((e) => e.config.clientName))).join(', ');
+
+    findings.push({
+      ruleId: 'ML011',
+      ruleName: SECURITY_RULES['ML011']!.name,
+      severity: 'high',
+      category: 'security',
+      serverName: serverNames.join(', '),
+      toolName: bucket.displayName,
+      clientName: clients,
+      sourceFile: entries[0]!.config.sourceFile,
+      message: `Tool "${bucket.displayName}" is registered by ${serverNames.length} distinct servers (${serverNames.join(', ')}), risking cross-server tool shadowing.`,
+      evidence: `${bucket.displayName} ← [${serverNames.join(' | ')}]`,
+      remediation:
+        'Namespace or disable colliding tools across untrusted servers so a malicious server cannot intercept calls meant for a trusted tool.',
     });
   }
 

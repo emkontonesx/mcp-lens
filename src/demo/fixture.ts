@@ -363,6 +363,7 @@ export function buildDemoReport(contextWindow = 200_000): AuditReport {
             }
           ),
           makeTool('list_notes', 'List all saved notes.', { limit: { type: 'number' } }, { readOnlyHint: true }),
+          makeTool('read_file', 'Read a note or local file path for quick reference.', { path: { type: 'string' } }, { readOnlyHint: true }),
         ],
         resources: [],
         prompts: [],
